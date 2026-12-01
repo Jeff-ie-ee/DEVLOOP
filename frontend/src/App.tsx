@@ -1,5 +1,9 @@
 ﻿
 import { useEffect, useState } from 'react'
+import { useAuth } from './context/useAuth'
+import AuthPage from './components/AuthPage'
+
+
 import {
   getApiHealth,
   getDatabaseHealth,
@@ -7,7 +11,7 @@ import {
   type DatabaseHealth,
 } from './services/api'
 
-// Fetch API and database health information.
+// Fetch backend and database health information.
 async function fetchConnections(): Promise<
   [ApiHealth, DatabaseHealth]
 > {
@@ -18,32 +22,48 @@ async function fetchConnections(): Promise<
 }
 
 function App() {
-  const [apiHealth, setApiHealth] = useState<ApiHealth | null>(null)
+  // Authentication state.
+  const {
+    user,
+    status,
+    logout,
+  } = useAuth()
+
+  // Infrastructure health state.
+  const [apiHealth, setApiHealth] =
+    useState<ApiHealth | null>(null)
+
   const [databaseHealth, setDatabaseHealth] =
     useState<DatabaseHealth | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [lastChecked, setLastChecked] = useState<string | null>(null)
 
-  // Manual connection refresh.
+  const [loading, setLoading] = useState(true)
+
+  const [lastChecked, setLastChecked] =
+    useState<string | null>(null)
+
+  // Manually refresh backend and database status.
   async function checkConnections() {
     setLoading(true)
 
     try {
-      const [apiResult, databaseResult] = await fetchConnections()
+      const [apiResult, databaseResult] =
+        await fetchConnections()
 
       setApiHealth(apiResult)
       setDatabaseHealth(databaseResult)
+
       setLastChecked(new Date().toLocaleTimeString())
     } catch {
       setApiHealth(null)
       setDatabaseHealth(null)
+
       setLastChecked(new Date().toLocaleTimeString())
     } finally {
       setLoading(false)
     }
   }
 
-  // Initial connection check when the dashboard loads.
+  // Initial infrastructure connection check.
   useEffect(() => {
     let active = true
 
@@ -53,6 +73,7 @@ function App() {
 
         setApiHealth(apiResult)
         setDatabaseHealth(databaseResult)
+
         setLastChecked(new Date().toLocaleTimeString())
       })
       .catch(() => {
@@ -60,6 +81,7 @@ function App() {
 
         setApiHealth(null)
         setDatabaseHealth(null)
+
         setLastChecked(new Date().toLocaleTimeString())
       })
       .finally(() => {
@@ -73,41 +95,73 @@ function App() {
     }
   }, [])
 
+  // Infrastructure status.
   const apiConnected = apiHealth?.status === 'healthy'
-  const databaseConnected = databaseHealth?.status === 'connected'
 
+  const databaseConnected =
+    databaseHealth?.status === 'connected'
+
+  // Dashboard modules.
   const modules = [
     {
       number: '01',
       name: 'Problem Management',
-      description: 'Organise coding problems and assessments.',
+      description:
+        'Organise coding problems and assessments.',
     },
     {
       number: '02',
       name: 'Secure Execution',
-      description: 'Run code in an isolated execution environment.',
+      description:
+        'Run code in an isolated execution environment.',
     },
     {
       number: '03',
       name: 'Adaptive Evaluation',
-      description: 'Evaluate solutions using configurable test cases.',
+      description:
+        'Evaluate solutions using configurable test cases.',
     },
     {
       number: '04',
       name: 'Code Intelligence',
-      description: 'Analyse code quality and engineering metrics.',
+      description:
+        'Analyse code quality and engineering metrics.',
     },
     {
       number: '05',
       name: 'Reproducibility',
-      description: 'Track execution records and evidence.',
+      description:
+        'Track execution records and evidence.',
     },
     {
       number: '06',
       name: 'Developer Analytics',
-      description: 'Understand progress through measurable insights.',
+      description:
+        'Understand progress through measurable insights.',
     },
   ]
+
+  // Show loading screen while restoring authentication.
+  if (status === 'loading') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold tracking-widest">
+            DEVLOOP
+          </h1>
+
+          <p className="mt-3 text-sm text-slate-400">
+            Loading DEVLOOP workspace...
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  // Show login and registration if the user is not authenticated.
+  if (status === 'unauthenticated') {
+    return <AuthPage />
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -115,6 +169,7 @@ function App() {
 
         {/* Sidebar */}
         <aside className="hidden w-64 shrink-0 border-r border-slate-800 bg-slate-900/80 p-6 md:flex md:flex-col">
+
           <div>
             <h1 className="text-2xl font-bold tracking-wider text-white">
               DEVLOOP
@@ -158,8 +213,8 @@ function App() {
             </p>
 
             <p className="mt-2 text-xs leading-5 text-slate-500">
-              A unified environment for software engineering productivity
-              and code intelligence.
+              A unified environment for software engineering
+              productivity and code intelligence.
             </p>
           </div>
         </aside>
@@ -179,17 +234,32 @@ function App() {
               </h2>
             </div>
 
-            <div className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900 px-4 py-2">
-              <span className="h-2 w-2 rounded-full bg-indigo-400" />
+            {/* Authenticated user information and logout */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="rounded-lg border border-slate-800 bg-slate-900 px-4 py-2">
+                <p className="text-xs text-slate-500">
+                  Signed in as
+                </p>
 
-              <span className="text-sm text-slate-300">
-                Developer Workspace
-              </span>
+                <p className="text-sm font-semibold text-slate-200">
+                  {user?.username}
+                </p>
+              </div>
+
+              <button
+                onClick={() =>
+                  void logout().catch(() => undefined)
+                }
+                className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-300"
+              >
+                Sign Out
+              </button>
             </div>
           </header>
 
           {/* Hero section */}
           <section className="relative overflow-hidden rounded-2xl border border-indigo-500/20 bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-900 p-7 sm:p-10">
+
             <div className="relative z-10 max-w-2xl">
               <p className="text-xs font-semibold tracking-[0.25em] text-indigo-300">
                 DEVELOPER ENGINEERING & INTELLIGENCE PLATFORM
@@ -200,16 +270,18 @@ function App() {
               </h1>
 
               <p className="mt-5 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">
-                A unified workspace for secure code execution, adaptive
-                evaluation, code intelligence and reproducible software
-                quality.
+                A unified workspace for secure code execution,
+                adaptive evaluation, code intelligence and
+                reproducible software quality.
               </p>
 
               <button
                 onClick={() =>
                   document
                     .getElementById('workspace-modules')
-                    ?.scrollIntoView({ behavior: 'smooth' })
+                    ?.scrollIntoView({
+                      behavior: 'smooth',
+                    })
                 }
                 className="mt-7 rounded-lg bg-indigo-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-400"
               >
@@ -225,10 +297,22 @@ function App() {
           {/* Statistics */}
           <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[
-              { label: 'Active Projects', value: '00' },
-              { label: 'Problems Solved', value: '00' },
-              { label: 'Code Executions', value: '00' },
-              { label: 'Quality Reports', value: '00' },
+              {
+                label: 'Active Projects',
+                value: '00',
+              },
+              {
+                label: 'Problems Solved',
+                value: '00',
+              },
+              {
+                label: 'Code Executions',
+                value: '00',
+              },
+              {
+                label: 'Quality Reports',
+                value: '00',
+              },
             ].map((stat) => (
               <div
                 key={stat.label}
@@ -250,7 +334,10 @@ function App() {
           </section>
 
           {/* Workspace modules */}
-          <section id="workspace-modules" className="mt-12">
+          <section
+            id="workspace-modules"
+            className="mt-12"
+          >
             <div className="mb-5">
               <p className="text-xs font-semibold uppercase tracking-widest text-indigo-400">
                 Platform capabilities
@@ -289,6 +376,7 @@ function App() {
 
           {/* Infrastructure monitoring */}
           <section className="mt-12 rounded-xl border border-slate-800 bg-slate-900 p-6">
+
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-widest text-indigo-400">
@@ -309,7 +397,9 @@ function App() {
                 disabled={loading}
                 className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 transition hover:bg-slate-800 disabled:opacity-50"
               >
-                {loading ? 'Checking...' : 'Refresh Status'}
+                {loading
+                  ? 'Checking...'
+                  : 'Refresh Status'}
               </button>
             </div>
 
@@ -390,8 +480,8 @@ function App() {
             </h2>
 
             <p className="mt-3 text-sm text-slate-500">
-              Your engineering activity and execution history will appear
-              here as platform modules are developed.
+              Your engineering activity and execution history
+              will appear here as platform modules are developed.
             </p>
           </section>
 
@@ -399,6 +489,7 @@ function App() {
           <footer className="mt-12 border-t border-slate-800 pt-6 text-center text-xs text-slate-600">
             DEVLOOP · Developer Engineering & Intelligence Platform
           </footer>
+
         </main>
       </div>
     </div>
