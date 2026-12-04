@@ -10,7 +10,6 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-
 revision: str = "375938ef2d2a"
 down_revision: str | Sequence[str] | None = "4a51514eb718"
 branch_labels: str | Sequence[str] | None = None
